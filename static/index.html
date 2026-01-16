@@ -1,0 +1,785 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>排班系统</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@300;400;500;600&display=swap');
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        :root {
+            --bg-primary: #0f0f1a;
+            --bg-secondary: #1a1a2e;
+            --bg-card: #16213e;
+            --accent-primary: #e94560;
+            --accent-secondary: #0f3460;
+            --text-primary: #eaeaea;
+            --text-secondary: #a0a0a0;
+            --text-muted: #6c6c8a;
+            --border-color: #2a2a4a;
+            --success: #4ade80;
+            --warning: #fbbf24;
+            --danger: #f87171;
+        }
+        
+        body {
+            font-family: 'Noto Sans SC', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            min-height: 100vh;
+            line-height: 1.6;
+        }
+        
+        /* 背景效果 */
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: 
+                radial-gradient(ellipse at 20% 20%, rgba(233, 69, 96, 0.15) 0%, transparent 50%),
+                radial-gradient(ellipse at 80% 80%, rgba(15, 52, 96, 0.3) 0%, transparent 50%);
+            pointer-events: none;
+            z-index: -1;
+        }
+        
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 2rem;
+        }
+        
+        /* 头部 */
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 2.5rem;
+            padding-bottom: 1.5rem;
+            border-bottom: 1px solid var(--border-color);
+        }
+        
+        h1 {
+            font-size: 2rem;
+            font-weight: 600;
+            background: linear-gradient(135deg, var(--accent-primary), #ff8a80);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        
+        .header-actions {
+            display: flex;
+            gap: 1rem;
+            align-items: center;
+        }
+        
+        /* 控制面板 */
+        .controls {
+            display: flex;
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+            flex-wrap: wrap;
+            align-items: flex-end;
+        }
+        
+        .control-group {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+        
+        .control-group label {
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+            font-weight: 500;
+        }
+        
+        input[type="date"],
+        input[type="number"] {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 0.7rem 1rem;
+            color: var(--text-primary);
+            font-size: 0.95rem;
+            transition: all 0.2s ease;
+        }
+        
+        input[type="date"]:focus,
+        input[type="number"]:focus {
+            outline: none;
+            border-color: var(--accent-primary);
+            box-shadow: 0 0 0 3px rgba(233, 69, 96, 0.1);
+        }
+        
+        /* 按钮样式 */
+        .btn {
+            padding: 0.7rem 1.5rem;
+            border: none;
+            border-radius: 8px;
+            font-size: 0.95rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        
+        .btn-primary {
+            background: linear-gradient(135deg, var(--accent-primary), #ff6b8a);
+            color: white;
+        }
+        
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 15px rgba(233, 69, 96, 0.4);
+        }
+        
+        .btn-secondary {
+            background: var(--bg-secondary);
+            color: var(--text-primary);
+            border: 1px solid var(--border-color);
+        }
+        
+        .btn-secondary:hover {
+            background: var(--bg-card);
+            border-color: var(--accent-primary);
+        }
+        
+        .btn-sync {
+            background: linear-gradient(135deg, #0f3460, #1a4a7a);
+            color: white;
+        }
+        
+        .btn-sync:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 15px rgba(15, 52, 96, 0.5);
+        }
+        
+        /* 排班表格 */
+        .schedule-grid {
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+        }
+        
+        .day-row {
+            background: var(--bg-secondary);
+            border-radius: 12px;
+            padding: 1.25rem;
+            border: 1px solid var(--border-color);
+            transition: all 0.2s ease;
+        }
+        
+        .day-row:hover {
+            border-color: var(--accent-secondary);
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+        }
+        
+        .day-header {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            margin-bottom: 1rem;
+            padding-bottom: 0.75rem;
+            border-bottom: 1px solid var(--border-color);
+        }
+        
+        .day-date {
+            font-size: 1.1rem;
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+        
+        .day-weekday {
+            font-size: 0.85rem;
+            color: var(--accent-primary);
+            background: rgba(233, 69, 96, 0.1);
+            padding: 0.25rem 0.75rem;
+            border-radius: 20px;
+        }
+        
+        .day-weekday.weekend {
+            color: var(--warning);
+            background: rgba(251, 191, 36, 0.1);
+        }
+        
+        .slots-container {
+            display: flex;
+            gap: 0.75rem;
+            flex-wrap: wrap;
+        }
+        
+        .time-slot {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 10px;
+            padding: 1rem 1.25rem;
+            min-width: 160px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .time-slot::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 4px;
+            height: 100%;
+            background: var(--accent-secondary);
+            transition: all 0.2s ease;
+        }
+        
+        .time-slot:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.3);
+            border-color: var(--accent-primary);
+        }
+        
+        .time-slot:hover::before {
+            background: var(--accent-primary);
+        }
+        
+        .time-slot.available::before {
+            background: var(--success);
+        }
+        
+        .time-slot.limited::before {
+            background: var(--warning);
+        }
+        
+        .time-slot.full::before {
+            background: var(--danger);
+        }
+        
+        .time-slot.no-capacity {
+            opacity: 0.5;
+        }
+        
+        .time-slot.no-capacity::before {
+            background: var(--text-muted);
+        }
+        
+        .slot-time {
+            font-size: 0.95rem;
+            font-weight: 500;
+            color: var(--text-primary);
+            margin-bottom: 0.5rem;
+        }
+        
+        .slot-status {
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        
+        .slot-count {
+            font-weight: 600;
+        }
+        
+        .slot-count.available {
+            color: var(--success);
+        }
+        
+        .slot-count.limited {
+            color: var(--warning);
+        }
+        
+        .slot-count.full {
+            color: var(--danger);
+        }
+        
+        /* 订单面板 */
+        .records-panel {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: var(--bg-secondary);
+            border-top: 2px solid var(--accent-primary);
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.3s ease;
+            z-index: 100;
+        }
+        
+        .records-panel.open {
+            max-height: 50vh;
+            overflow-y: auto;
+        }
+        
+        .records-panel-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 1rem 2rem;
+            background: var(--bg-card);
+            border-bottom: 1px solid var(--border-color);
+            position: sticky;
+            top: 0;
+        }
+        
+        .records-panel-title {
+            font-size: 1.1rem;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+        
+        .records-panel-title span {
+            background: var(--accent-primary);
+            color: white;
+            padding: 0.2rem 0.6rem;
+            border-radius: 20px;
+            font-size: 0.8rem;
+        }
+        
+        .btn-close {
+            background: transparent;
+            border: none;
+            color: var(--text-secondary);
+            font-size: 1.5rem;
+            cursor: pointer;
+            transition: color 0.2s ease;
+            padding: 0.25rem;
+            line-height: 1;
+        }
+        
+        .btn-close:hover {
+            color: var(--accent-primary);
+        }
+        
+        .records-content {
+            padding: 1.5rem 2rem;
+        }
+        
+        .records-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        
+        .records-table th,
+        .records-table td {
+            padding: 0.75rem 1rem;
+            text-align: left;
+            border-bottom: 1px solid var(--border-color);
+        }
+        
+        .records-table th {
+            background: var(--bg-primary);
+            color: var(--text-secondary);
+            font-weight: 500;
+            font-size: 0.85rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        
+        .records-table td {
+            color: var(--text-primary);
+            font-size: 0.95rem;
+        }
+        
+        .records-table tr:hover td {
+            background: rgba(233, 69, 96, 0.05);
+        }
+        
+        .badge {
+            padding: 0.25rem 0.6rem;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: 500;
+        }
+        
+        .badge-success {
+            background: rgba(74, 222, 128, 0.1);
+            color: var(--success);
+        }
+        
+        .badge-warning {
+            background: rgba(251, 191, 36, 0.1);
+            color: var(--warning);
+        }
+        
+        /* 加载状态 */
+        .loading {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 4rem;
+        }
+        
+        .spinner {
+            width: 40px;
+            height: 40px;
+            border: 3px solid var(--border-color);
+            border-top-color: var(--accent-primary);
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+        }
+        
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+        
+        /* 空状态 */
+        .empty-state {
+            text-align: center;
+            padding: 4rem 2rem;
+            color: var(--text-secondary);
+        }
+        
+        .empty-state svg {
+            width: 80px;
+            height: 80px;
+            margin-bottom: 1rem;
+            opacity: 0.5;
+        }
+        
+        /* Toast 通知 */
+        .toast {
+            position: fixed;
+            top: 2rem;
+            right: 2rem;
+            padding: 1rem 1.5rem;
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 10px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.4);
+            transform: translateX(120%);
+            transition: transform 0.3s ease;
+            z-index: 1000;
+        }
+        
+        .toast.show {
+            transform: translateX(0);
+        }
+        
+        .toast.success {
+            border-left: 4px solid var(--success);
+        }
+        
+        .toast.error {
+            border-left: 4px solid var(--danger);
+        }
+        
+        /* 响应式 */
+        @media (max-width: 768px) {
+            .container {
+                padding: 1rem;
+            }
+            
+            header {
+                flex-direction: column;
+                gap: 1rem;
+                text-align: center;
+            }
+            
+            .controls {
+                flex-direction: column;
+            }
+            
+            .time-slot {
+                min-width: 100%;
+            }
+            
+            .records-panel.open {
+                max-height: 70vh;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>📅 排班管理系统</h1>
+            <div class="header-actions">
+                <button class="btn btn-sync" onclick="syncSchedules()">
+                    🔄 同步排班数据
+                </button>
+            </div>
+        </header>
+        
+        <div class="controls">
+            <div class="control-group">
+                <label for="startDate">开始日期</label>
+                <input type="date" id="startDate">
+            </div>
+            <div class="control-group">
+                <label for="limit">显示天数</label>
+                <input type="number" id="limit" value="14" min="1" max="90">
+            </div>
+            <button class="btn btn-primary" onclick="loadSchedules()">
+                🔍 查询排班
+            </button>
+            <button class="btn btn-secondary" onclick="toggleRecords()">
+                📋 查看订单
+            </button>
+        </div>
+        
+        <div id="scheduleGrid" class="schedule-grid">
+            <div class="loading">
+                <div class="spinner"></div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 订单面板 -->
+    <div id="recordsPanel" class="records-panel">
+        <div class="records-panel-header">
+            <div class="records-panel-title">
+                预约订单列表 <span id="recordsCount">0</span>
+            </div>
+            <button class="btn-close" onclick="closeRecords()">×</button>
+        </div>
+        <div class="records-content">
+            <table class="records-table">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>邮箱</th>
+                        <th>状态</th>
+                        <th>预约日期</th>
+                        <th>时间段</th>
+                        <th>创建时间</th>
+                    </tr>
+                </thead>
+                <tbody id="recordsBody">
+                </tbody>
+            </table>
+        </div>
+    </div>
+    
+    <!-- Toast -->
+    <div id="toast" class="toast"></div>
+    
+    <script>
+        const weekdays = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'];
+        let currentRecords = [];
+        
+        // 初始化
+        document.addEventListener('DOMContentLoaded', () => {
+            const today = new Date().toISOString().split('T')[0];
+            document.getElementById('startDate').value = today;
+            loadSchedules();
+        });
+        
+        // 加载排班数据
+        async function loadSchedules() {
+            const startDate = document.getElementById('startDate').value;
+            const limit = document.getElementById('limit').value;
+            const grid = document.getElementById('scheduleGrid');
+            
+            grid.innerHTML = '<div class="loading"><div class="spinner"></div></div>';
+            
+            try {
+                const params = new URLSearchParams({
+                    start_date: startDate,
+                    limit: limit,
+                    need_records: 'true'
+                });
+                
+                const response = await fetch(`/api/schedules?${params}`);
+                const data = await response.json();
+                
+                if (data.success) {
+                    currentRecords = data.records;
+                    renderSchedules(data.schedules);
+                    updateRecordsPanel(data.records);
+                } else {
+                    showToast('加载失败', 'error');
+                }
+            } catch (error) {
+                grid.innerHTML = '<div class="empty-state"><p>加载失败，请重试</p></div>';
+                showToast('网络错误', 'error');
+            }
+        }
+        
+        // 渲染排班表
+        function renderSchedules(schedules) {
+            const grid = document.getElementById('scheduleGrid');
+            
+            if (!schedules || schedules.length === 0) {
+                grid.innerHTML = '<div class="empty-state"><p>暂无排班数据</p></div>';
+                return;
+            }
+            
+            // 按日期分组
+            const groupedByDate = {};
+            schedules.forEach(slot => {
+                if (!groupedByDate[slot.record_date]) {
+                    groupedByDate[slot.record_date] = [];
+                }
+                groupedByDate[slot.record_date].push(slot);
+            });
+            
+            // 对时间段排序
+            Object.values(groupedByDate).forEach(slots => {
+                slots.sort((a, b) => a.time_period.localeCompare(b.time_period));
+            });
+            
+            let html = '';
+            const sortedDates = Object.keys(groupedByDate).sort();
+            
+            sortedDates.forEach(date => {
+                const slots = groupedByDate[date];
+                const dateObj = new Date(date);
+                const weekday = weekdays[dateObj.getDay()];
+                const isWeekend = dateObj.getDay() === 0 || dateObj.getDay() === 6;
+                
+                html += `
+                    <div class="day-row">
+                        <div class="day-header">
+                            <span class="day-date">${date}</span>
+                            <span class="day-weekday ${isWeekend ? 'weekend' : ''}">${weekday}</span>
+                        </div>
+                        <div class="slots-container">
+                            ${slots.map(slot => renderSlot(slot)).join('')}
+                        </div>
+                    </div>
+                `;
+            });
+            
+            grid.innerHTML = html;
+        }
+        
+        // 渲染单个时段
+        function renderSlot(slot) {
+            const remaining = slot.capacity - slot.booked_count;
+            let statusClass = 'no-capacity';
+            let countClass = '';
+            
+            if (slot.capacity > 0) {
+                if (remaining === 0) {
+                    statusClass = 'full';
+                    countClass = 'full';
+                } else if (remaining <= slot.capacity * 0.3) {
+                    statusClass = 'limited';
+                    countClass = 'limited';
+                } else {
+                    statusClass = 'available';
+                    countClass = 'available';
+                }
+            }
+            
+            return `
+                <div class="time-slot ${statusClass}" 
+                     onclick="showSlotRecords('${slot.record_date}', '${slot.time_period}')">
+                    <div class="slot-time">🕐 ${slot.time_period}</div>
+                    <div class="slot-status">
+                        预约: <span class="slot-count ${countClass}">${slot.booked_count} / ${slot.capacity}</span>
+                    </div>
+                </div>
+            `;
+        }
+        
+        // 显示指定时段的订单
+        function showSlotRecords(date, timePeriod) {
+            const filtered = currentRecords.filter(r => 
+                r.record_date === date && r.time_period === timePeriod
+            );
+            updateRecordsPanel(filtered, `${date} ${timePeriod}`);
+            openRecords();
+        }
+        
+        // 更新订单面板
+        function updateRecordsPanel(records, title = null) {
+            const tbody = document.getElementById('recordsBody');
+            const countSpan = document.getElementById('recordsCount');
+            const titleEl = document.querySelector('.records-panel-title');
+            
+            if (title) {
+                titleEl.innerHTML = `${title} 的预约订单 <span id="recordsCount">${records.length}</span>`;
+            } else {
+                titleEl.innerHTML = `预约订单列表 <span id="recordsCount">${records.length}</span>`;
+            }
+            
+            if (!records || records.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="6" style="text-align: center; color: var(--text-muted);">暂无订单</td></tr>';
+                return;
+            }
+            
+            tbody.innerHTML = records.map(record => `
+                <tr>
+                    <td>${record.id}</td>
+                    <td>${record.email || '-'}</td>
+                    <td>
+                        <span class="badge ${record.accept ? 'badge-success' : 'badge-warning'}">
+                            ${record.accept ? '已确认' : '待确认'}
+                        </span>
+                    </td>
+                    <td>${record.record_date || '-'}</td>
+                    <td>${record.time_period || '-'}</td>
+                    <td>${record.created_at ? new Date(record.created_at).toLocaleString('zh-CN') : '-'}</td>
+                </tr>
+            `).join('');
+        }
+        
+        // 切换订单面板
+        function toggleRecords() {
+            const panel = document.getElementById('recordsPanel');
+            if (panel.classList.contains('open')) {
+                closeRecords();
+            } else {
+                updateRecordsPanel(currentRecords);
+                openRecords();
+            }
+        }
+        
+        function openRecords() {
+            document.getElementById('recordsPanel').classList.add('open');
+        }
+        
+        function closeRecords() {
+            document.getElementById('recordsPanel').classList.remove('open');
+        }
+        
+        // 同步排班数据
+        async function syncSchedules() {
+            showToast('正在同步...', 'info');
+            
+            try {
+                const response = await fetch('/api/sync-schedules', {
+                    method: 'POST'
+                });
+                const data = await response.json();
+                
+                if (data.success) {
+                    showToast(`同步成功，共 ${data.count} 条记录`, 'success');
+                    loadSchedules();
+                } else {
+                    showToast(data.detail || '同步失败', 'error');
+                }
+            } catch (error) {
+                showToast('同步失败: ' + error.message, 'error');
+            }
+        }
+        
+        // Toast 通知
+        function showToast(message, type = 'info') {
+            const toast = document.getElementById('toast');
+            toast.textContent = message;
+            toast.className = `toast ${type} show`;
+            
+            setTimeout(() => {
+                toast.classList.remove('show');
+            }, 3000);
+        }
+    </script>
+</body>
+</html>
